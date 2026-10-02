@@ -127,9 +127,20 @@ def numero_desde_nombre(ruta: Path) -> int:
 
 def ordenar_imagenes(carpeta: Path) -> list:
     extensiones = {".jpg", ".jpeg", ".png", ".webp"}
-    imagenes = [p for p in carpeta.iterdir() if p.suffix.lower() in extensiones]
+    imagenes = [
+        p for p in carpeta.iterdir()
+        if p.suffix.lower() in extensiones and not p.stem.lower().startswith("miniatura")
+    ]
     imagenes.sort(key=numero_desde_nombre)
     return imagenes
+
+def buscar_miniatura(carpeta: Path):
+    """Devuelve la miniatura de YouTube (miniatura.jpg/.jpeg/.png) o None."""
+    for ext in (".jpg", ".jpeg", ".png"):
+        for p in carpeta.iterdir():
+            if p.stem.lower() == "miniatura" and p.suffix.lower() == ext:
+                return p
+    return None
 
 def crear_clip_imagen(ruta_imagen: Path, duracion: float) -> ImageClip:
     clip = ImageClip(str(ruta_imagen)).set_duration(duracion)
@@ -320,6 +331,16 @@ def publicar_en_youtube(youtube_service, ruta_video: Path, titulo: str, descripc
         _, respuesta = request.next_chunk()
     return respuesta["id"]
 
+def poner_miniatura_youtube(youtube_service, video_id: str, ruta_miniatura: Path):
+    """Sube la miniatura. Si falla, solo avisa: el video ya esta publicado."""
+    try:
+        mime = "image/png" if ruta_miniatura.suffix.lower() == ".png" else "image/jpeg"
+        media = MediaFileUpload(str(ruta_miniatura), mimetype=mime)
+        youtube_service.thumbnails().set(videoId=video_id, media_body=media).execute()
+        print(f"Miniatura aplicada: {ruta_miniatura.name}")
+    except Exception as e:
+        print(f"[AVISO] No se pudo poner la miniatura (el video ya esta publicado): {e}")
+
 def procesar_una_historia(drive_service, youtube_service, carpeta_pendientes_id,
                            carpeta_subidas_id, carpeta_videos_gen_id, carpeta_videos_subidos_id) -> bool:
     historia_info = obtener_historia_mas_antigua(drive_service, carpeta_pendientes_id)
@@ -397,6 +418,12 @@ def procesar_una_historia(drive_service, youtube_service, carpeta_pendientes_id,
     print("Subiendo video a YouTube...")
     video_id = publicar_en_youtube(youtube_service, ruta_video_final, titulo, descripcion)
     print(f"Publicado en YouTube: https://youtube.com/watch?v={video_id}")
+
+    ruta_miniatura = buscar_miniatura(carpeta_local)
+    if ruta_miniatura:
+        poner_miniatura_youtube(youtube_service, video_id, ruta_miniatura)
+    else:
+        print("[AVISO] La carpeta no trae miniatura.jpg/png, el video queda con la miniatura automatica.")
 
     print("YouTube confirmado. Moviendo video de Videos Generados/ a Videos Subidos/...")
     carpeta_fecha_subidos_id = con_reintentos(

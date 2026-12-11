@@ -312,7 +312,7 @@ def mover_carpeta_drive(drive_service, carpeta_id: str, carpeta_origen_id: str, 
     ).execute()
 
 def publicar_en_youtube(youtube_service, ruta_video: Path, titulo: str, descripcion: str):
-   return "PAUSADO"  # YouTube pausado
+    return "PAUSADO"  # YouTube pausado
     body = {
         "snippet": {
             "title": titulo[:100],
@@ -333,7 +333,7 @@ def publicar_en_youtube(youtube_service, ruta_video: Path, titulo: str, descripc
     return respuesta["id"]
 
 def poner_miniatura_youtube(youtube_service, video_id: str, ruta_miniatura: Path):
-   return  # YouTube pausado
+    return  # YouTube pausado
     """Sube la miniatura. Si falla, solo avisa: el video ya esta publicado."""
     try:
         mime = "image/png" if ruta_miniatura.suffix.lower() == ".png" else "image/jpeg"
